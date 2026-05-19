@@ -1,3 +1,6 @@
+May 19, 2026
+  migrated from FileDownloader to FileDownloader2 (dropped commons-net and httpclient); _run.sh now writes run.log; updated dependencies
+
 May 04, 2026
   bug fix: ANNOTATIONS_COUNT_AT_BEGIN now measured before inserts (was post-insert); updated dependencies
 

@@ -1,6 +1,6 @@
 package edu.mcw.rgd.dataload.omim;
 
-import edu.mcw.rgd.process.FileDownloader;
+import edu.mcw.rgd.process.FileDownloader2;
 import edu.mcw.rgd.process.Utils;
 
 import java.io.BufferedReader;
@@ -219,7 +219,7 @@ public class PreProcessor {
      */
     private String downloadFile(String url, String fileName) throws Exception {
 
-        FileDownloader downloader = new FileDownloader();
+        FileDownloader2 downloader = new FileDownloader2();
         downloader.setUseCompression(true);
         downloader.setPrependDateStamp(true);
 

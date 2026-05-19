@@ -2,7 +2,7 @@ package edu.mcw.rgd.dataload.omim;
 
 import edu.mcw.rgd.dao.spring.StringMapQuery;
 import edu.mcw.rgd.process.CounterPool;
-import edu.mcw.rgd.process.FileDownloader;
+import edu.mcw.rgd.process.FileDownloader2;
 import edu.mcw.rgd.process.Utils;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -27,7 +27,7 @@ public class OmimPS {
 
     public void loadAll(String apiKey) throws Exception {
 
-        FileDownloader fd = new FileDownloader();
+        FileDownloader2 fd = new FileDownloader2();
         fd.setExternalFile(getPsFile().replace("{{APIKEY}}", apiKey));
         fd.setLocalFile("data/phenotypicSeries.tsv");
         fd.setUseCompression(true);
