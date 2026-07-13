@@ -1,3 +1,6 @@
+Jul 13, 2026
+  robustness: skip (with warning) OMIM ids missing from mim2gene instead of failing on NPE; guard null MIM status in QC; updated dependencies
+
 May 19, 2026
   migrated from FileDownloader to FileDownloader2 (dropped commons-net and httpclient); _run.sh now writes run.log; updated dependencies
 

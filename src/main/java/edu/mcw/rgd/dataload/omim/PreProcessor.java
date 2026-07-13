@@ -2,6 +2,8 @@ package edu.mcw.rgd.dataload.omim;
 
 import edu.mcw.rgd.process.FileDownloader2;
 import edu.mcw.rgd.process.Utils;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.io.BufferedReader;
 import java.util.*;
@@ -11,6 +13,8 @@ import java.util.*;
  * @since Apr 28, 2011
  */
 public class PreProcessor {
+
+    private final Logger log = LogManager.getLogger("status");
 
     private String mim2geneFile;
     private String mimTitlesFile;
@@ -103,6 +107,10 @@ public class PreProcessor {
             String preferredTitle = words[2];
 
             OmimRecord rec = recordMap.get(omimId);
+            if( rec==null ) {
+                log.warn("mimTitles: no mim2gene record for MIM "+omimId+" -- skipped");
+                continue;
+            }
 
             if( prefix.equals("Caret") ) {
                 if( preferredTitle.startsWith("MOVED TO") ) {
@@ -154,6 +162,10 @@ public class PreProcessor {
 
 
             OmimRecord rec = recordMap.get(omimId);
+            if( rec==null ) {
+                log.warn("genemap2: no mim2gene record for MIM "+omimId+" -- skipped");
+                continue;
+            }
             rec.setChr(chr.substring(3)); // remove prefix 'chr'
             rec.setStartPos(startPos);
             rec.setStopPos(stopPos);
@@ -204,12 +216,20 @@ public class PreProcessor {
             }
 
 
-            OmimRecord rec = recordMap.get(omimId);
-            rec.setPhenotype(phenotype);
-            rec.getPhenotypeMimNumbers().add( Integer.parseInt(phenotypeMimId) );
+            OmimRecord geneRec = recordMap.get(omimId);
+            if( geneRec!=null ) {
+                geneRec.setPhenotype(phenotype);
+                geneRec.getPhenotypeMimNumbers().add( Integer.parseInt(phenotypeMimId) );
+            } else {
+                log.warn("morbidmap: no mim2gene record for gene/locus MIM "+omimId+" -- skipped");
+            }
 
-            rec = recordMap.get(phenotypeMimId);
-            rec.setPhenotype(phenotype);
+            OmimRecord phenotypeRec = recordMap.get(phenotypeMimId);
+            if( phenotypeRec!=null ) {
+                phenotypeRec.setPhenotype(phenotype);
+            } else {
+                log.warn("morbidmap: no mim2gene record for phenotype MIM "+phenotypeMimId+" -- skipped");
+            }
         }
     }
 

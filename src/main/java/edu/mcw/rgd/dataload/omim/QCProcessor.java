@@ -62,9 +62,14 @@ public class QCProcessor {
 
     void qcStatus(OmimRecord rec) throws Exception {
 
-        counters.increment("OMIM_STATUS_"+rec.getStatus().toUpperCase());
+        String status = rec.getStatus();
+        if( status==null ) {
+            counters.increment("OMIM_STATUS_NULL");
+            return;
+        }
+        counters.increment("OMIM_STATUS_"+status.toUpperCase());
 
-        if( !rec.getStatus().equals("live") ) {
+        if( !status.equals("live") ) {
             // MIM id is inactive -- see if there are any MIM ids in RGD
             List<Term> terms = dao.getRdoTermsBySynonym(rec.getMimNumber());
             if( !terms.isEmpty() ) {

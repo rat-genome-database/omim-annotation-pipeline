@@ -72,7 +72,7 @@ public class Manager {
 
             logStatus.info("=== ERROR === elapsed "+Utils.formatElapsedTime(time0, System.currentTimeMillis())+"\n");
 
-            throw new Exception(e);
+            throw e;
         }
 
         memoryMonitor.stop();
