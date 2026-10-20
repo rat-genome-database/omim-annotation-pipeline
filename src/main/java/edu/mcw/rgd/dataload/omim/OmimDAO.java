@@ -331,12 +331,12 @@ public class OmimDAO {
     }
 
     public int updateGene2Phenotype(int geneMimNumber, int phenotypeMimNumber) throws Exception {
-        String sql = "UPDATE omim_gene2phenotype SET last_modified_date=SYSDATE WHERE gene_mim_number=? AND phenotype_mim_number=?";
+        String sql = "UPDATE omim_gene2phenotype SET last_modified_date=LOCALTIMESTAMP(0) WHERE gene_mim_number=? AND phenotype_mim_number=?";
         return omimDAO.update(sql, geneMimNumber, phenotypeMimNumber);
     }
 
     public int insertGene2Phenotype(int geneMimNumber, int phenotypeMimNumber) throws Exception {
-        String sql = "INSERT INTO omim_gene2phenotype (gene_mim_number,phenotype_mim_number,created_date,last_modified_date) VALUES(?,?,SYSDATE,SYSDATE)";
+        String sql = "INSERT INTO omim_gene2phenotype (gene_mim_number,phenotype_mim_number,created_date,last_modified_date) VALUES(?,?,LOCALTIMESTAMP(0),LOCALTIMESTAMP(0))";
         return omimDAO.update(sql, geneMimNumber, phenotypeMimNumber);
     }
 

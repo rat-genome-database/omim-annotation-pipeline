@@ -1,3 +1,6 @@
+Oct 20, 2026
+  migrated to postgres; updated dependencies
+
 Jul 13, 2026
   robustness: skip (with warning) OMIM ids missing from mim2gene instead of failing on NPE; guard null MIM status in QC; updated dependencies
 
