@@ -127,6 +127,29 @@ public class OmimDAO {
     }
 
     /**
+     * count of MIM ids loaded by this pipeline
+     * @return count of RGD_ACC_XDB rows for OMIM with SRC_PIPELINE='OMIM'
+     * @throws Exception when unexpected error in spring framework occurs
+     */
+    public int getOmimIdCount() throws Exception {
+        String sql = "SELECT COUNT(*) FROM rgd_acc_xdb WHERE xdb_key=? AND src_pipeline='OMIM'";
+        return xdbIdDAO.getCount(sql, XdbId.XDB_KEY_OMIM);
+    }
+
+    /**
+     * check if a delete of stale data is allowed, i.e. if the number of rows to be deleted
+     * does not exceed the delete threshold
+     * @param toBeDeleted number of rows to be deleted
+     * @param total total number of rows
+     * @param threshold delete threshold as percentage of total number of rows, f.e. '5%'
+     * @return true if delete is allowed
+     */
+    public static boolean isDeleteAllowed(int toBeDeleted, int total, String threshold) {
+        int thresholdPerc = Integer.parseInt(threshold.substring(0, threshold.length()-1));
+        return toBeDeleted <= (thresholdPerc * total) / 100;
+    }
+
+    /**
      * insert a bunch of MIM IDs into rgd
      * @param omims list of XdbId objects to be inserted into rgd
      * @return number of rows actually inserted
@@ -338,6 +361,16 @@ public class OmimDAO {
     public int insertGene2Phenotype(int geneMimNumber, int phenotypeMimNumber) throws Exception {
         String sql = "INSERT INTO omim_gene2phenotype (gene_mim_number,phenotype_mim_number,created_date,last_modified_date) VALUES(?,?,SYSDATE,SYSDATE)";
         return omimDAO.update(sql, geneMimNumber, phenotypeMimNumber);
+    }
+
+    public int getGene2PhenotypeCount() throws Exception {
+        String sql = "SELECT COUNT(*) FROM omim_gene2phenotype";
+        return omimDAO.getCount(sql);
+    }
+
+    public int getObsoleteGene2PhenotypeCount(Date cutoffDate) throws Exception {
+        String sql = "SELECT COUNT(*) FROM omim_gene2phenotype WHERE last_modified_date<?";
+        return omimDAO.getCount(sql, cutoffDate);
     }
 
     public int deleteObsoleteGene2PhenotypeData(Date cutoffDate) throws Exception {

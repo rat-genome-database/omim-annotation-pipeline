@@ -1,3 +1,8 @@
+Dec 08, 2026
+  annotator: susceptibility qualifier determined by the phenotype of the term MIM id (was: a random phenotype of the gene)
+  deletes of stale MIM ids, gene2phenotype rows and phenotypic series mappings guarded by a 5% threshold
+  scripts email OK or FAILED based on exit code; updated dependencies
+
 Jul 13, 2026
   robustness: skip (with warning) OMIM ids missing from mim2gene instead of failing on NPE; guard null MIM status in QC; updated dependencies
 

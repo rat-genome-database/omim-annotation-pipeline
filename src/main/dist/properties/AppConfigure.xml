@@ -1,12 +1,13 @@
 <!DOCTYPE beans PUBLIC "-//SPRING//DTD BEAN//EN" "http://www.springframework.org/dtd/spring-beans.dtd">
 <beans>
     <bean id="manager" class="edu.mcw.rgd.dataload.omim.Manager">
-        <property name="version" value="omim-annotation-pipeline   -- build Jul 13, 2026"/>
+        <property name="version" value="omim-annotation-pipeline   -- build Dec 08, 2026"/>
     </bean>
 
     <bean id="omimLoader" class="edu.mcw.rgd.dataload.omim.OmimLoader">
         <property name="preProcessor" ref="preProcessor"/>
         <property name="qcProcessor" ref="qcProcessor"/>
+        <property name="deleteThresholdForStaleData" value="5%"/><!-- max share of stale MIM ids and gene2phenotype rows deleted in one run -->
     </bean>
 
     <!-- in Feb 2016, reregistration was needed, and download links changed -->
@@ -32,5 +33,6 @@
 
     <bean id="omimPS" class="edu.mcw.rgd.dataload.omim.OmimPS">
         <property name="psFile" value="https://data.omim.org/downloads/{{APIKEY}}/phenotypicSeries.txt"/>
+        <property name="deleteThresholdForStaleData" value="5%"/><!-- max share of stale phenotypic series mappings deleted in one run -->
     </bean>
 </beans>

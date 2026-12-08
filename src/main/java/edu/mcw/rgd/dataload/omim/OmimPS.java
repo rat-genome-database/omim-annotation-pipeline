@@ -18,6 +18,7 @@ import java.util.*;
 public class OmimPS {
 
     private String psFile;
+    private String deleteThresholdForStaleData;
 
     protected final Logger log = LogManager.getLogger("omim_ps");
 
@@ -102,9 +103,14 @@ public class OmimPS {
         // determine up-to-date mappings
         counters.add("PHENOTYPIC_SERIES_ENTRIES_UP-TO-DATE", incoming.size() - toBeAddedMappings.size());
 
-        // determine to-be-deleted mappings
+        // determine to-be-deleted mappings -- skip the delete if the delete threshold is exceeded
         Set<String> toBeDeletedMappings = new HashSet<>(inRgdMappings);
         toBeDeletedMappings.removeAll(incoming);
+        if( !OmimDAO.isDeleteAllowed(toBeDeletedMappings.size(), inRgdMappings.size(), getDeleteThresholdForStaleData()) ) {
+            log.warn("*** PHENOTYPIC_SERIES_ENTRIES_DELETED: DELETE ABORTED! "+toBeDeletedMappings.size()+" stale mappings exceed the delete threshold of "+getDeleteThresholdForStaleData());
+            counters.add("PHENOTYPIC_SERIES_ENTRIES_DELETE_ABORTED -- stale mappings", toBeDeletedMappings.size());
+            return;
+        }
         counters.add("PHENOTYPIC_SERIES_ENTRIES_DELETED", toBeDeletedMappings.size());
         for( String mapping: toBeDeletedMappings ) {
             String[] words = mapping.split("[\\|]");
@@ -131,5 +137,13 @@ public class OmimPS {
 
     public String getPsFile() {
         return psFile;
+    }
+
+    public String getDeleteThresholdForStaleData() {
+        return deleteThresholdForStaleData;
+    }
+
+    public void setDeleteThresholdForStaleData(String deleteThresholdForStaleData) {
+        this.deleteThresholdForStaleData = deleteThresholdForStaleData;
     }
 }
