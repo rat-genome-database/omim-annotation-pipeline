@@ -63,8 +63,6 @@ public class PreProcessor {
         }
         reader.close();
 
-        Collections.shuffle(lines);
-
         return lines;
     }
 

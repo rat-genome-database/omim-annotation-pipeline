@@ -85,11 +85,11 @@ public class AnnotationLoader {
                     // convert MIM phenotypic ids into MIM gene ids
                     List<Integer> omimGeneIds = dao.getOmimGenesForOmimPhenotype(omimId);
                     if( !omimGeneIds.isEmpty() ) {
-                        if (rec.omimGeneIds == null) {
-                            rec.omimGeneIds = new HashSet<>();
+                        if (rec.phenotypeMimIdsByGeneMimId == null) {
+                            rec.phenotypeMimIdsByGeneMimId = new HashMap<>();
                         }
                         for( Integer omimGeneId: omimGeneIds ) {
-                            rec.omimGeneIds.add(Integer.toString(omimGeneId));
+                            rec.phenotypeMimIdsByGeneMimId.computeIfAbsent(Integer.toString(omimGeneId), k -> new HashSet<>()).add(omimId);
                         }
                     }
                 } catch(NumberFormatException e) {
@@ -100,52 +100,66 @@ public class AnnotationLoader {
     }
 
     void createAnnotations(OmimAnnotRecord rec) throws Exception {
-        if( rec.omimGeneIds ==null )
+        if( rec.phenotypeMimIdsByGeneMimId==null )
             return;
         rec.annots = new ArrayList<>();
 
-        for( String omimGeneId: rec.omimGeneIds ) {
+        for( Map.Entry<String, Set<Integer>> entry: rec.phenotypeMimIdsByGeneMimId.entrySet() ) {
 
-            String phenotype = Utils.defaultString(dao.getOmimPhenotype(omimGeneId)).toLowerCase();
-            String qualifier = null;
-            if( phenotype.contains("susceptibility") ) {
-                qualifier = "susceptibility";
+            String omimGeneId = entry.getKey();
+
+            // the qualifier is determined by the phenotypes of the term's MIM ids linked to this gene,
+            // not by the phenotype of the gene: a gene could be linked to multiple phenotypes,
+            // some of them being susceptibilities and some not
+            Set<String> qualifiers = new HashSet<>();
+            for( int phenotypeMimId: entry.getValue() ) {
+                qualifiers.add(getQualifier(phenotypeMimId));
             }
 
             for( XdbId xdbId: dao.getXdbIdsForOmimId(omimGeneId) ) {
 
-                Annotation ann = new Annotation();
-                ann.setAnnotatedObjectRgdId(xdbId.getRgdId());
-                ann.setAspect("D");
-                ann.setCreatedBy(getCreatedBy());
-                ann.setDataSrc(getDataSource());
-                ann.setEvidence(getEvidenceCode());
-                ann.setLastModifiedBy(getCreatedBy());
-                ann.setLastModifiedDate(ann.getCreatedDate());
-                ann.setTerm(rec.term.getTerm());
-                ann.setTermAcc(rec.term.getAccId());
-                ann.setRefRgdId(getRefRgdId());
-                ann.setQualifier(qualifier);
-
                 Gene gene = dao.getGene(xdbId.getRgdId());
-                ann.setRgdObjectKey(RgdId.OBJECT_KEY_GENES);
-                ann.setObjectName(gene.getName());
-                ann.setObjectSymbol(gene.getSymbol());
-                insertAnnotation(ann, rec.annots);
+                List<Gene> orthologs = dao.getActiveOrthologs(xdbId.getRgdId());
 
-                // create orthologous annotations
-                for( Gene ortholog: dao.getActiveOrthologs(xdbId.getRgdId()) ) {
+                for( String qualifier: qualifiers ) {
 
-                    Annotation annOrtho = (Annotation) ann.clone();
-                    annOrtho.setAnnotatedObjectRgdId(ortholog.getRgdId());
-                    annOrtho.setEvidence(getEvidenceCodeForOrtho());
-                    annOrtho.setWithInfo("RGD:"+xdbId.getRgdId());
-                    annOrtho.setObjectName(ortholog.getName());
-                    annOrtho.setObjectSymbol(ortholog.getSymbol());
-                    insertAnnotation(annOrtho, rec.annots);
+                    Annotation ann = new Annotation();
+                    ann.setAnnotatedObjectRgdId(xdbId.getRgdId());
+                    ann.setAspect("D");
+                    ann.setCreatedBy(getCreatedBy());
+                    ann.setDataSrc(getDataSource());
+                    ann.setEvidence(getEvidenceCode());
+                    ann.setLastModifiedBy(getCreatedBy());
+                    ann.setLastModifiedDate(ann.getCreatedDate());
+                    ann.setTerm(rec.term.getTerm());
+                    ann.setTermAcc(rec.term.getAccId());
+                    ann.setRefRgdId(getRefRgdId());
+                    ann.setQualifier(qualifier);
+                    ann.setRgdObjectKey(RgdId.OBJECT_KEY_GENES);
+                    ann.setObjectName(gene.getName());
+                    ann.setObjectSymbol(gene.getSymbol());
+                    insertAnnotation(ann, rec.annots);
+
+                    // create orthologous annotations
+                    for( Gene ortholog: orthologs ) {
+
+                        Annotation annOrtho = (Annotation) ann.clone();
+                        annOrtho.setAnnotatedObjectRgdId(ortholog.getRgdId());
+                        annOrtho.setEvidence(getEvidenceCodeForOrtho());
+                        annOrtho.setWithInfo("RGD:"+xdbId.getRgdId());
+                        annOrtho.setObjectName(ortholog.getName());
+                        annOrtho.setObjectSymbol(ortholog.getSymbol());
+                        insertAnnotation(annOrtho, rec.annots);
+                    }
                 }
             }
         }
+    }
+
+    // 'susceptibility' if the phenotype of the given MIM id is a susceptibility, null otherwise
+    String getQualifier(int phenotypeMimId) throws Exception {
+        String phenotype = Utils.defaultString(dao.getOmimPhenotype(Integer.toString(phenotypeMimId))).toLowerCase();
+        return phenotype.contains("susceptibility") ? "susceptibility" : null;
     }
 
     void insertAnnotation( Annotation ann, List<Annotation> annots ) {
@@ -273,7 +287,8 @@ public class AnnotationLoader {
     class OmimAnnotRecord {
 
         Term term;
-        Set<String> omimGeneIds; // MIM ids associated with the term
+        // gene MIM ids associated with the term, together with the term's phenotype MIM ids that link them
+        Map<String, Set<Integer>> phenotypeMimIdsByGeneMimId;
         List<Annotation> annots;
         List<Annotation> annotsForInsert;
         List<Annotation> annotsForUpdate;

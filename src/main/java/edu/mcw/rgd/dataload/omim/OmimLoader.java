@@ -14,6 +14,7 @@ import java.util.List;
 public class OmimLoader {
     private PreProcessor preProcessor;
     private QCProcessor qcProcessor;
+    private String deleteThresholdForStaleData;
 
     void run(Logger log) throws Exception {
 
@@ -38,14 +39,24 @@ public class OmimLoader {
             }
         });
 
-        // delete stale annotations
+        // delete stale MIM ids -- unless the delete threshold is exceeded
         List<XdbId> staleOmimIds = dao.getOmimIdsModifiedBefore(cutoffDate);
-        dao.deleteOmims(staleOmimIds);
-        counters.add("OMIM_DELETED", staleOmimIds.size());
+        if( OmimDAO.isDeleteAllowed(staleOmimIds.size(), dao.getOmimIdCount(), getDeleteThresholdForStaleData()) ) {
+            dao.deleteOmims(staleOmimIds);
+            counters.add("OMIM_DELETED", staleOmimIds.size());
+        } else {
+            log.warn("*** OMIM_DELETED: DELETE ABORTED! "+staleOmimIds.size()+" stale MIM ids exceed the delete threshold of "+getDeleteThresholdForStaleData());
+            counters.add("OMIM_DELETE_ABORTED -- stale MIM ids", staleOmimIds.size());
+        }
 
-        // delete obsolete rows from OMIM_gene2phenotype table
-        int obsoleteGene2PhenotypeRows = dao.deleteObsoleteGene2PhenotypeData(cutoffDate);
-        counters.add("OMIM_GENE2PHENOTYPE_DELETED", Math.abs(obsoleteGene2PhenotypeRows));
+        // delete obsolete rows from OMIM_gene2phenotype table -- unless the delete threshold is exceeded
+        int obsoleteGene2PhenotypeRows = dao.getObsoleteGene2PhenotypeCount(cutoffDate);
+        if( OmimDAO.isDeleteAllowed(obsoleteGene2PhenotypeRows, dao.getGene2PhenotypeCount(), getDeleteThresholdForStaleData()) ) {
+            counters.add("OMIM_GENE2PHENOTYPE_DELETED", dao.deleteObsoleteGene2PhenotypeData(cutoffDate));
+        } else {
+            log.warn("*** OMIM_GENE2PHENOTYPE_DELETED: DELETE ABORTED! "+obsoleteGene2PhenotypeRows+" obsolete rows exceed the delete threshold of "+getDeleteThresholdForStaleData());
+            counters.add("OMIM_GENE2PHENOTYPE_DELETE_ABORTED -- obsolete rows", obsoleteGene2PhenotypeRows);
+        }
 
         // dump counter statistics
         log.info(counters.dumpAlphabetically());
@@ -110,5 +121,13 @@ public class OmimLoader {
 
     public void setQcProcessor(QCProcessor qcProcessor) {
         this.qcProcessor = qcProcessor;
+    }
+
+    public String getDeleteThresholdForStaleData() {
+        return deleteThresholdForStaleData;
+    }
+
+    public void setDeleteThresholdForStaleData(String deleteThresholdForStaleData) {
+        this.deleteThresholdForStaleData = deleteThresholdForStaleData;
     }
 }
